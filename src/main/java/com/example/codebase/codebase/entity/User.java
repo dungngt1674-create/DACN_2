@@ -20,6 +20,8 @@ public class User {
      Long id;
      String username;
      String password;
-     Set<String> role;
+
+     @ManyToMany
+     Set<Role> role;
 
 }

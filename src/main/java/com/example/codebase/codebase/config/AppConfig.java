@@ -43,7 +43,7 @@ public class AppConfig {
                 User user = User.builder()
                         .username("admin")
                         .password(passwordEncoder.encode("admin"))
-                        .role(role)
+//                        .role(role)
                         .build();
                 userRepositoty.save(user);
                 log.warn("Create admin account successfully");

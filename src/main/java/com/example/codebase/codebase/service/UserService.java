@@ -40,7 +40,7 @@ public class UserService {
 
         HashSet<String> role = new HashSet<>();
         role.add(Role.USER.name());
-        newuser.setRole(role);
+//        newuser.setRole(role);
         repositoty.save(newuser);
         return "Success";
     }

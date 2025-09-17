@@ -84,7 +84,7 @@ public class AuthenticationService {
                 .issuer("test.com")
                 .issueTime(new Date())
                 .expirationTime(new Date(Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()))
-                .claim("scope", buildScope(user))
+//                .claim("scope", buildScope(user))
                 .build();
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
         JWSObject jwsObject = new JWSObject(jwsHeader,payload);
@@ -98,12 +98,12 @@ public class AuthenticationService {
         }
     }
 
-    private String buildScope(User user){
-        StringJoiner stringJoiner = new StringJoiner(" ");
-        if (!CollectionUtils.isEmpty(user.getRole()))
-            user.getRole().forEach(s-> stringJoiner.add(s));
-
-        return stringJoiner.toString();
-
-    }
+//    private String buildScope(User user){
+//        StringJoiner stringJoiner = new StringJoiner(" ");
+//        if (!CollectionUtils.isEmpty(user.getRole()))
+//            user.getRole().forEach(s-> stringJoiner.add(s));
+//
+//        return stringJoiner.toString();
+//
+//    }
 }
