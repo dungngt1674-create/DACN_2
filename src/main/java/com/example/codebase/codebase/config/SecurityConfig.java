@@ -24,7 +24,7 @@ import javax.crypto.spec.SecretKeySpec;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final String[] PUBLIC_ENPOINT = {"/user/**","/authen/**","/api/v1/permission/**"};
+    private final String[] PUBLIC_ENPOINT = {"/user/**","/authen/**","/api/v1/**"};
 
     @Value("${app.secret-key}")
     private String singerKey;
