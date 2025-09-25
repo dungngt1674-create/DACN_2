@@ -10,10 +10,10 @@ import java.util.List;
 @Data
 public class UserRequest {
     String username;
-    @Size(min = 8, message = "UNVALID_PASSWORD")
+//    @Size(min = 8, message = "UNVALID_PASSWORD")
     String password;
 
-    @DobConstraint(min = 18, message = "INVALID_DOB")
+    @DobConstraint(min = 15, message = "INVALID_DOB")
     LocalDate dob;
     List<String> role;
 
