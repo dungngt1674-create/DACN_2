@@ -40,7 +40,7 @@ public class AuthenticationService {
 
     @NonFinal
     @Value("${app.secret-key}")
-    protected  String SIGNER_KEY ;
+    protected String SIGNER_KEY;
     @Autowired
     ModelMapper mapper;
 
@@ -49,12 +49,13 @@ public class AuthenticationService {
 
     @Autowired
     PasswordEncoder encoder;
+
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         User user = repositoty.findByUsername(request.getUsername())
-                .orElseThrow(()-> new AppException(ErrorCode.USER_NOT_EXISTED));
-        boolean authenticated =  encoder.matches(request.getPassword(), user.getPassword());
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        boolean authenticated = encoder.matches(request.getPassword(), user.getPassword());
 
-        if (!authenticated){
+        if (!authenticated) {
             throw new AppException(ErrorCode.UNAUTHENTICATD);
         }
         return AuthenticationResponse.builder()
@@ -62,6 +63,7 @@ public class AuthenticationService {
                 .token(generateToken(user))
                 .build();
     }
+
     // examine token
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         var token = request.getToken();
@@ -77,17 +79,18 @@ public class AuthenticationService {
                 .valid(verified && expireTime.after(new Date()))
                 .build();
     }
-    private String generateToken (User user) {
+
+    private String generateToken(User user) {
         JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
                 .subject(user.getUsername())
                 .issuer("test.com")
                 .issueTime(new Date())
                 .expirationTime(new Date(Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()))
-//                .claim("scope", buildScope(user))
+                .claim("scope", buildScope(user))
                 .build();
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
-        JWSObject jwsObject = new JWSObject(jwsHeader,payload);
+        JWSObject jwsObject = new JWSObject(jwsHeader, payload);
         try {
             jwsObject.sign(new MACSigner(SIGNER_KEY.getBytes()));
             return jwsObject.serialize();
@@ -98,12 +101,19 @@ public class AuthenticationService {
         }
     }
 
-//    private String buildScope(User user){
-//        StringJoiner stringJoiner = new StringJoiner(" ");
-//        if (!CollectionUtils.isEmpty(user.getRole()))
-//            user.getRole().forEach(s-> stringJoiner.add(s));
-//
-//        return stringJoiner.toString();
-//
-//    }
+    private String buildScope(User user) {
+        StringJoiner stringJoiner = new StringJoiner(" ");
+        if (!CollectionUtils.isEmpty(user.getRole()))
+            user.getRole().forEach(role -> {
+                        stringJoiner.add("ROLE_" + role.getName());
+                        if (!CollectionUtils.isEmpty(role.getPermissions()))
+                            role.getPermissions().forEach(
+                                    permission -> stringJoiner.add(permission.getName()));
+                    }
+
+            );
+
+        return stringJoiner.toString();
+
+    }
 }

@@ -15,7 +15,7 @@ public enum ErrorCode {
     UNAUTHENTICATD(401, "Unauthenticatd", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(1004, "Unauthorized", HttpStatus.FORBIDDEN ),
     PERMISSION(1005, "Permission hasn't existed", HttpStatus.NOT_FOUND),
-
+    INVALID_DOB(1008, "Invalid dob",HttpStatus.BAD_REQUEST),
     ROLE(1006, "Role hasn't existed", HttpStatus.NOT_FOUND),
     USER_EXIT(1001, "User existed",HttpStatus.BAD_REQUEST );
 

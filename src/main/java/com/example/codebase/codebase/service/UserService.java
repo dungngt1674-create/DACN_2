@@ -6,6 +6,7 @@ import com.example.codebase.codebase.entity.User;
 import com.example.codebase.codebase.enums.Role;
 import com.example.codebase.codebase.exception.AppException;
 import com.example.codebase.codebase.exception.ErrorCode;
+import com.example.codebase.codebase.repository.RoleRepository;
 import com.example.codebase.codebase.repository.UserRepositoty;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +27,7 @@ import java.util.Optional;
 public class UserService {
 
     UserRepositoty repositoty;
+    RoleRepository roleRepository;
     ModelMapper mapper;
     PasswordEncoder passwordEncoder;
     public String SignUp (UserRequest request) {
@@ -53,7 +52,8 @@ public class UserService {
 //    }
 
 
-    @PreAuthorize("hasRole('ADMIN')")
+//    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public List<UserResponse> getAll() {
         List<User> list = repositoty.findAll();
         List<UserResponse> result = new ArrayList<UserResponse>();
@@ -74,12 +74,17 @@ public class UserService {
         return mapper.map(user,UserResponse.class);
 //
     }
-
+    @PostAuthorize("returnObject.username == authentication.name")
     public UserResponse updateUser(UserRequest request) {
+
         User user = repositoty.findByUsername(request.getUsername()).orElseThrow(() -> new RuntimeException("User not found"));
         if (user.getPassword() != null) {
-            user.setPassword(request.getPassword());
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
         }
+        Set<com.example.codebase.codebase.entity.Role> roles =
+         new HashSet<>(roleRepository.findAllById(request.getRole()));
+        user.setRole(roles);
+
         User newuser  = repositoty.save(user);
         return mapper.map(newuser,UserResponse.class);
     }
