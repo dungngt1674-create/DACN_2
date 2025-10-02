@@ -2,6 +2,7 @@ package com.example.codebase.codebase.controller;
 
 import com.example.codebase.codebase.dto.request.AuthenticationRequest;
 import com.example.codebase.codebase.dto.request.IntrospectRequest;
+import com.example.codebase.codebase.dto.request.TokenRequest;
 import com.example.codebase.codebase.dto.request.UserRequest;
 import com.example.codebase.codebase.dto.response.ApiResponse;
 import com.example.codebase.codebase.dto.response.AuthenticationResponse;
@@ -48,5 +49,11 @@ public class AuthenticationController {
                 .build();
     }
 
+    @PostMapping("logout")
+    ApiResponse<Void> logOut (@RequestBody TokenRequest token) throws  JOSEException, ParseException {
+        service.logOut(token);
+        return ApiResponse.<Void>builder()
+                .build();
+    }
 
 }

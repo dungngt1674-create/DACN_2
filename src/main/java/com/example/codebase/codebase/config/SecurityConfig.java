@@ -1,6 +1,7 @@
 package com.example.codebase.codebase.config;
 
 import com.example.codebase.codebase.enums.Role;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,8 +27,11 @@ public class SecurityConfig {
 
     private final String[] PUBLIC_ENPOINT = {"/user/**","/authen/**","/api/v1/**"};
 
-    @Value("${app.secret-key}")
-    private String singerKey;
+//    @Value("${app.secret-key}")
+//    private String singerKey;
+
+    @Autowired
+    private CustomerJwtDecoder customerJwtDecoder;
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -48,7 +52,7 @@ public class SecurityConfig {
         // cấu hình cho Resource Server filter chain
             http.oauth2ResourceServer(oauth2 ->
                     oauth2.jwt(jwtConfigurer ->
-                            jwtConfigurer.decoder(jwtDecoder())
+                            jwtConfigurer.decoder(customerJwtDecoder)
                                          .jwtAuthenticationConverter(jwtAuthenticationConverter())
 
                     ))
@@ -66,16 +70,16 @@ public class SecurityConfig {
         jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(jwtGrantedAuthoritiesConverter);
         return jwtAuthenticationConverter;
     }
-    @Bean
-    JwtDecoder jwtDecoder(){
-        SecretKeySpec secretKeySpec = new SecretKeySpec(singerKey.getBytes(), "HS512");
-
-        return NimbusJwtDecoder
-                .withSecretKey(secretKeySpec)
-                .macAlgorithm(MacAlgorithm.HS512)
-                .build();
-
-    }
+//    @Bean
+//    JwtDecoder jwtDecoder(){
+//        SecretKeySpec secretKeySpec = new SecretKeySpec(singerKey.getBytes(), "HS512");
+//
+//        return NimbusJwtDecoder
+//                .withSecretKey(secretKeySpec)
+//                .macAlgorithm(MacAlgorithm.HS512)
+//                .build();
+//
+//    }
 
     @Bean
     public PasswordEncoder passwordEncoder(){

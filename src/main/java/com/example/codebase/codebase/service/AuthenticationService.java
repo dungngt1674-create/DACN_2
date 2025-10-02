@@ -2,19 +2,25 @@ package com.example.codebase.codebase.service;
 
 import com.example.codebase.codebase.dto.request.AuthenticationRequest;
 import com.example.codebase.codebase.dto.request.IntrospectRequest;
+import com.example.codebase.codebase.dto.request.TokenRequest;
 import com.example.codebase.codebase.dto.request.UserRequest;
 import com.example.codebase.codebase.dto.response.ApiResponse;
 import com.example.codebase.codebase.dto.response.AuthenticationResponse;
 import com.example.codebase.codebase.dto.response.IntrospectResponse;
+import com.example.codebase.codebase.entity.InvalidateToken;
 import com.example.codebase.codebase.entity.User;
 import com.example.codebase.codebase.exception.AppException;
 import com.example.codebase.codebase.exception.ErrorCode;
+import com.example.codebase.codebase.repository.InvalidTokenRepository;
 import com.example.codebase.codebase.repository.UserRepositoty;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 //import lombok.var;
 import org.modelmapper.ModelMapper;
@@ -29,26 +35,24 @@ import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Date;
-import java.util.StringJoiner;
+import java.util.*;
 
 @Service
 @Slf4j
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@RequiredArgsConstructor
 public class AuthenticationService {
 
     @NonFinal
     @Value("${app.secret-key}")
     protected String SIGNER_KEY;
-    @Autowired
-    ModelMapper mapper;
 
-    @Autowired
+    ModelMapper mapper;
     UserRepositoty repositoty;
 
-    @Autowired
     PasswordEncoder encoder;
+
+    InvalidTokenRepository invalidTokenRepository;
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         User user = repositoty.findByUsername(request.getUsername())
@@ -67,16 +71,15 @@ public class AuthenticationService {
     // examine token
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         var token = request.getToken();
-        JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
+        boolean isValid = true;
+        try {
+            verifyToken(token);
 
-        SignedJWT signedJWT = SignedJWT.parse(token);
-
-        Date expireTime = signedJWT.getJWTClaimsSet().getExpirationTime();
-
-        var verified = signedJWT.verify(verifier);
-
+        } catch (AppException exception){
+            isValid = false;
+        }
         return IntrospectResponse.builder()
-                .valid(verified && expireTime.after(new Date()))
+                .valid(isValid)
                 .build();
     }
 
@@ -87,6 +90,7 @@ public class AuthenticationService {
                 .issuer("test.com")
                 .issueTime(new Date())
                 .expirationTime(new Date(Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()))
+                .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
                 .build();
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
@@ -115,5 +119,39 @@ public class AuthenticationService {
 
         return stringJoiner.toString();
 
+    }
+
+    public void logOut(TokenRequest token)  throws JOSEException, ParseException {
+        var invalToken = token.getToken();
+        var parsedtoken =  verifyToken(invalToken);
+
+        String jId = parsedtoken.getJWTClaimsSet().getJWTID();
+        Date expiration = parsedtoken.getJWTClaimsSet().getExpirationTime();
+
+        InvalidateToken invalidateToken = InvalidateToken.builder()
+                .id(jId)
+                .expirationTime(expiration)
+                .build();
+
+        invalidTokenRepository.save(invalidateToken);
+
+
+    }
+
+    public SignedJWT verifyToken(String token) throws JOSEException, ParseException {
+        JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
+
+        SignedJWT signedJWT = SignedJWT.parse(token);
+
+        Date expireTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+
+        var verified = signedJWT.verify(verifier);
+
+        if (!verified && expireTime.after(new Date()))
+            throw new AppException(ErrorCode.UNAUTHENTICATD);
+
+        if (invalidTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
+            throw new AppException(ErrorCode.UNAUTHENTICATD);
+        return signedJWT;
     }
 }
