@@ -1,9 +1,6 @@
 package com.example.codebase.codebase.service;
 
-import com.example.codebase.codebase.dto.request.AuthenticationRequest;
-import com.example.codebase.codebase.dto.request.IntrospectRequest;
-import com.example.codebase.codebase.dto.request.TokenRequest;
-import com.example.codebase.codebase.dto.request.UserRequest;
+import com.example.codebase.codebase.dto.request.*;
 import com.example.codebase.codebase.dto.response.ApiResponse;
 import com.example.codebase.codebase.dto.response.AuthenticationResponse;
 import com.example.codebase.codebase.dto.response.IntrospectResponse;
@@ -153,5 +150,32 @@ public class AuthenticationService {
         if (invalidTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
             throw new AppException(ErrorCode.UNAUTHENTICATD);
         return signedJWT;
+    }
+
+    public AuthenticationResponse refreshToken (RefreshToken token) throws ParseException, JOSEException {
+        var parseToken = verifyToken(token.getToken());
+        var jit = parseToken.getJWTClaimsSet().getJWTID();
+        var expiryTime = parseToken.getJWTClaimsSet().getExpirationTime();
+
+
+
+
+        InvalidateToken invalidateToken = InvalidateToken.builder()
+                .id(jit)
+                .expirationTime(expiryTime)
+                .build();
+        invalidTokenRepository.save(invalidateToken);
+
+        User user = repositoty.findByUsername(parseToken.getJWTClaimsSet().getSubject())
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATD));
+
+        var newToken = generateToken(user);
+
+        return AuthenticationResponse.builder()
+                .token(newToken)
+                .authenticated(true)
+                .build();
+
+
     }
 }

@@ -1,9 +1,6 @@
 package com.example.codebase.codebase.controller;
 
-import com.example.codebase.codebase.dto.request.AuthenticationRequest;
-import com.example.codebase.codebase.dto.request.IntrospectRequest;
-import com.example.codebase.codebase.dto.request.TokenRequest;
-import com.example.codebase.codebase.dto.request.UserRequest;
+import com.example.codebase.codebase.dto.request.*;
 import com.example.codebase.codebase.dto.response.ApiResponse;
 import com.example.codebase.codebase.dto.response.AuthenticationResponse;
 import com.example.codebase.codebase.dto.response.IntrospectResponse;
@@ -54,6 +51,16 @@ public class AuthenticationController {
         service.logOut(token);
         return ApiResponse.<Void>builder()
                 .build();
+    }
+
+    @PostMapping("refresh")
+    public ApiResponse<AuthenticationResponse> refreshToken(@RequestBody RefreshToken request)
+            throws ParseException, JOSEException {
+        AuthenticationResponse result = service.refreshToken(request);
+        ApiResponse response = ApiResponse.builder()
+                .result(result)
+                .build();
+        return  response;
     }
 
 }
