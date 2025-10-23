@@ -4,6 +4,7 @@ import com.example.codebase.codebase.dto.request.RoleRequest;
 import com.example.codebase.codebase.dto.response.RoleResponse;
 import com.example.codebase.codebase.entity.Role;
 import com.example.codebase.codebase.exception.ErrorCode;
+import com.example.codebase.codebase.mapper.RoleMapper;
 import com.example.codebase.codebase.repository.PermissionRepository;
 import com.example.codebase.codebase.repository.RoleRepository;
 import lombok.AccessLevel;
@@ -25,17 +26,18 @@ public class RoleService {
 
     RoleRepository roleRepository;
     PermissionRepository permissionRepository;
-    ModelMapper mapper;
+//    ModelMapper mapper;
+    RoleMapper mapper;
 
     public RoleResponse create(RoleRequest request) {
-        var role = mapper.map(request, Role.class);
+        var role = mapper.toRole(request);
         var permission = permissionRepository.findAllById(request.getPermissions());
         if (permission.isEmpty()){
             throw new RuntimeException(ErrorCode.PERMISSION.getMessage());
         }
         role.setPermissions(new HashSet<>(permission));
         var response =  roleRepository.save(role);
-        return mapper.map(response,RoleResponse.class);
+        return mapper.toRoleResponse(response);
 
     }
 
@@ -43,7 +45,7 @@ public class RoleService {
         List<Role> list = roleRepository.findAll();
         ArrayList<RoleResponse> result = new ArrayList<>();
         for(Role item: list) {
-            var procceditem = mapper.map(item,RoleResponse.class);
+            var procceditem = mapper.toRoleResponse(item);
             result.add(procceditem);
         }
         return result;

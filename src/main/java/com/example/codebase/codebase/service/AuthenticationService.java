@@ -44,7 +44,16 @@ public class AuthenticationService {
     @Value("${app.secret-key}")
     protected String SIGNER_KEY;
 
-    ModelMapper mapper;
+    @NonFinal
+    @Value("${app.valid-duration}")
+    protected long VALIDEXPIRATION;
+
+
+    @NonFinal
+    @Value("${app.refreshtime}")
+    protected long  REFRESHTIME;
+
+//    ModelMapper mapper;
     UserRepositoty repositoty;
 
     PasswordEncoder encoder;
@@ -70,7 +79,7 @@ public class AuthenticationService {
         var token = request.getToken();
         boolean isValid = true;
         try {
-            verifyToken(token);
+            verifyToken(token, false);
 
         } catch (AppException exception){
             isValid = false;
@@ -86,7 +95,7 @@ public class AuthenticationService {
                 .subject(user.getUsername())
                 .issuer("test.com")
                 .issueTime(new Date())
-                .expirationTime(new Date(Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()))
+                .expirationTime(new Date(Instant.now().plus(VALIDEXPIRATION, ChronoUnit.SECONDS).toEpochMilli()))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
                 .build();
@@ -120,27 +129,31 @@ public class AuthenticationService {
 
     public void logOut(TokenRequest token)  throws JOSEException, ParseException {
         var invalToken = token.getToken();
-        var parsedtoken =  verifyToken(invalToken);
+        try {
+            var parsedtoken =  verifyToken(invalToken, true);
 
-        String jId = parsedtoken.getJWTClaimsSet().getJWTID();
-        Date expiration = parsedtoken.getJWTClaimsSet().getExpirationTime();
+            String jId = parsedtoken.getJWTClaimsSet().getJWTID();
+            Date expiration = parsedtoken.getJWTClaimsSet().getExpirationTime();
 
-        InvalidateToken invalidateToken = InvalidateToken.builder()
-                .id(jId)
-                .expirationTime(expiration)
-                .build();
+            InvalidateToken invalidateToken = InvalidateToken.builder()
+                    .id(jId)
+                    .expirationTime(expiration)
+                    .build();
 
-        invalidTokenRepository.save(invalidateToken);
-
+            invalidTokenRepository.save(invalidateToken);
+        }
+        catch (AppException e) {
+            log.info("Token already expired");
+        }
 
     }
 
-    public SignedJWT verifyToken(String token) throws JOSEException, ParseException {
+    public SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
         JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
-
         SignedJWT signedJWT = SignedJWT.parse(token);
-
-        Date expireTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+        Date expireTime =   isRefresh?
+               new Date( signedJWT.getJWTClaimsSet().getIssueTime().toInstant().plus(REFRESHTIME, ChronoUnit.SECONDS).toEpochMilli()) :  // tính thời gian hết hạn của refresh token
+                signedJWT.getJWTClaimsSet().getExpirationTime();
 
         var verified = signedJWT.verify(verifier);
 
@@ -149,11 +162,12 @@ public class AuthenticationService {
 
         if (invalidTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
             throw new AppException(ErrorCode.UNAUTHENTICATD);
+
         return signedJWT;
     }
 
     public AuthenticationResponse refreshToken (RefreshToken token) throws ParseException, JOSEException {
-        var parseToken = verifyToken(token.getToken());
+        var parseToken = verifyToken(token.getToken(), true);
         var jit = parseToken.getJWTClaimsSet().getJWTID();
         var expiryTime = parseToken.getJWTClaimsSet().getExpirationTime();
 

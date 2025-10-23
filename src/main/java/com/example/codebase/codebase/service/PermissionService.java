@@ -4,6 +4,7 @@ import com.example.codebase.codebase.dto.request.PermissionRequest;
 import com.example.codebase.codebase.dto.response.PermissionResponse;
 import com.example.codebase.codebase.entity.Permission;
 import com.example.codebase.codebase.exception.ErrorCode;
+import com.example.codebase.codebase.mapper.PermissionMapper;
 import com.example.codebase.codebase.repository.PermissionRepository;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -14,8 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
-@Builder
-////@NoArgsConstructor
+//@Builder
+//@NoArgsConstructor
 //@AllArgsConstructor
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -24,12 +25,13 @@ public class PermissionService {
 
     PermissionRepository permissionRepository;
 
-    ModelMapper mapper;
+//    ModelMapper mapper;
 
+    PermissionMapper mapper;
     public PermissionResponse create (PermissionRequest request) {
-        Permission permission = mapper.map(request,Permission.class);
+        Permission permission = mapper.toPermission(request);
         permissionRepository.save(permission);
-       return  mapper.map(permissionRepository.findById(permission.getName()),PermissionResponse.class);
+       return  mapper.toPermissionResponse(permission);
 
     }
 
@@ -37,7 +39,7 @@ public class PermissionService {
         List<Permission> list = permissionRepository.findAll();
         List<PermissionResponse> result = new ArrayList<>();
         for (Permission item: list){
-          PermissionResponse  item1 = mapper.map(item,PermissionResponse.class);
+          PermissionResponse  item1 = mapper.toPermissionResponse(item);
           result.add(item1);
         }
         return result;
