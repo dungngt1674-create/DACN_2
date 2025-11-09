@@ -1,11 +1,12 @@
 package com.example.codebase.codebase.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.LocalDate;
 import java.util.Set;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Entity
 @Data
@@ -18,11 +19,12 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-     Long id;
-     String username;
-     String password;
-     LocalDate dob;
-     @ManyToMany
-     Set<Role> role;
+    Long id;
 
+    String username;
+    String password;
+    LocalDate dob;
+
+    @ManyToMany
+    Set<Role> role;
 }

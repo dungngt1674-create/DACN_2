@@ -1,5 +1,11 @@
 package com.example.codebase.codebase.service;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.example.codebase.codebase.dto.request.RoleRequest;
 import com.example.codebase.codebase.dto.response.RoleResponse;
 import com.example.codebase.codebase.entity.Role;
@@ -7,16 +13,11 @@ import com.example.codebase.codebase.exception.ErrorCode;
 import com.example.codebase.codebase.mapper.RoleMapper;
 import com.example.codebase.codebase.repository.PermissionRepository;
 import com.example.codebase.codebase.repository.RoleRepository;
+
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.modelmapper.ModelMapper;
-import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
 
 @Service
 @Builder
@@ -26,37 +27,33 @@ public class RoleService {
 
     RoleRepository roleRepository;
     PermissionRepository permissionRepository;
-//    ModelMapper mapper;
+    //    ModelMapper mapper;
     RoleMapper mapper;
 
     public RoleResponse create(RoleRequest request) {
         var role = mapper.toRole(request);
         var permission = permissionRepository.findAllById(request.getPermissions());
-        if (permission.isEmpty()){
+        if (permission.isEmpty()) {
             throw new RuntimeException(ErrorCode.PERMISSION.getMessage());
         }
         role.setPermissions(new HashSet<>(permission));
-        var response =  roleRepository.save(role);
+        var response = roleRepository.save(role);
         return mapper.toRoleResponse(response);
-
     }
 
-    public List<RoleResponse> getAll (){
+    public List<RoleResponse> getAll() {
         List<Role> list = roleRepository.findAll();
         ArrayList<RoleResponse> result = new ArrayList<>();
-        for(Role item: list) {
+        for (Role item : list) {
             var procceditem = mapper.toRoleResponse(item);
             result.add(procceditem);
         }
         return result;
     }
 
-    public String deteleRole(String name){
-        var role = roleRepository.findById(name).orElseThrow(()-> new RuntimeException(ErrorCode.ROLE.getMessage()));
+    public String deteleRole(String name) {
+        var role = roleRepository.findById(name).orElseThrow(() -> new RuntimeException(ErrorCode.ROLE.getMessage()));
         roleRepository.deleteById(name);
         return "Successfull";
-
-
     }
-
 }

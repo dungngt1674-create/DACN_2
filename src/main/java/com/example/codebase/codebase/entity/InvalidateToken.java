@@ -1,11 +1,12 @@
 package com.example.codebase.codebase.entity;
 
+import java.util.Date;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.Date;
 
 @Entity
 @Data
@@ -16,6 +17,6 @@ import java.util.Date;
 public class InvalidateToken {
     @Id
     String id;
-    Date expirationTime;
 
+    Date expirationTime;
 }

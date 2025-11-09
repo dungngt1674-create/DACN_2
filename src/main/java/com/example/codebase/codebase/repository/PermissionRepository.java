@@ -1,9 +1,9 @@
 package com.example.codebase.codebase.repository;
 
-import com.example.codebase.codebase.entity.Permission;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import com.example.codebase.codebase.entity.Permission;
+
 @Repository
-public interface PermissionRepository extends JpaRepository<Permission, String> {
-}
+public interface PermissionRepository extends JpaRepository<Permission, String> {}
