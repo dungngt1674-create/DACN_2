@@ -21,6 +21,7 @@ import com.example.codebase.codebase.dto.response.UserResponse;
 import com.example.codebase.codebase.entity.User;
 import com.example.codebase.codebase.exception.AppException;
 import com.example.codebase.codebase.repository.UserRepositoty;
+import com.example.codebase.codebase.service.impl.UserServiceImpl;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,7 +34,7 @@ public class UserServiceTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private UserService userService;
+    private UserServiceImpl userService;
 
     @MockitoBean
     private UserRepositoty repositoty;

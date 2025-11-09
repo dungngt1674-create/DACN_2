@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import com.example.codebase.codebase.dto.request.UserRequest;
 import com.example.codebase.codebase.dto.response.UserResponse;
-import com.example.codebase.codebase.service.UserService;
+import com.example.codebase.codebase.service.impl.UserServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
@@ -35,7 +35,7 @@ public class UserControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private UserService userService;
+    private UserServiceImpl userService;
 
     private UserRequest request;
     private UserResponse userResponse;
