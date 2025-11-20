@@ -2,7 +2,6 @@ package com.example.codebase.codebase.controller;
 
 import java.util.List;
 
-import org.modelmapper.ModelMapper;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.codebase.codebase.dto.request.PermissionRequest;
@@ -21,7 +20,7 @@ import lombok.experimental.FieldDefaults;
 public class PermissionController {
     PermissionService service;
 
-    ModelMapper mapper;
+    //    ModelMapper mapper;
 
     @PostMapping("create")
     public ApiResponse<PermissionResponse> createPermission(@RequestBody PermissionRequest request) {
@@ -36,7 +35,7 @@ public class PermissionController {
         return ApiResponse.<List<PermissionResponse>>builder().result(list).build();
     }
 
-    @DeleteMapping("delete/{name}")
+    @DeleteMapping("{name}")
     public ApiResponse<String> deletePermission(@PathVariable String name) {
         String result = service.deletePermission(name);
         return ApiResponse.<String>builder().message(result).build();

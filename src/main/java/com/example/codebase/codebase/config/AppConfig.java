@@ -2,6 +2,7 @@ package com.example.codebase.codebase.config;
 
 import java.util.HashSet;
 
+import lombok.experimental.NonFinal;
 import org.modelmapper.ModelMapper;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -25,10 +26,6 @@ public class AppConfig {
 
     PasswordEncoder passwordEncoder;
 
-    @Bean
-    public ModelMapper modelMapper() {
-        return new ModelMapper();
-    }
 
     @Bean
     ApplicationRunner applicationRunner(UserRepositoty userRepositoty) {
@@ -36,7 +33,7 @@ public class AppConfig {
         return args -> {
             if (userRepositoty.findByUsername("admin").isEmpty()) {
                 HashSet<String> role = new HashSet<>();
-                role.add(Role.ADMIN.name());
+                role.add("ADMIN");
                 User user = User.builder()
                         .username("admin")
                         .password(passwordEncoder.encode("admin"))

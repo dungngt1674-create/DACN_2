@@ -5,6 +5,7 @@ import java.util.Date;
 import java.util.Objects;
 import javax.crypto.spec.SecretKeySpec;
 
+import com.example.codebase.codebase.service.AuthenticationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -29,7 +30,7 @@ public class CustomerJwtDecoder implements JwtDecoder {
     private String singerKey;
 
     @Autowired
-    private InvalidTokenRepository invalidTokenRepository;
+    private AuthenticationService authenticationService;
 
     private NimbusJwtDecoder nimbusJwtDecoder = null;
 
@@ -37,9 +38,9 @@ public class CustomerJwtDecoder implements JwtDecoder {
     public Jwt decode(String token) throws JwtException {
 
         try {
-            var response = introspect(IntrospectRequest.builder().token(token).build());
+            var response = authenticationService.introspect(IntrospectRequest.builder().token(token).build());
 
-            if (!response) {
+            if (!response.isValid()) {
                 throw new JwtException("Token is invalid");
             }
         } catch (JOSEException | ParseException exception) {
@@ -56,31 +57,5 @@ public class CustomerJwtDecoder implements JwtDecoder {
         return nimbusJwtDecoder.decode(token);
     }
 
-    public Boolean introspect(IntrospectRequest request) throws JOSEException, ParseException {
-        var token = request.getToken();
-        boolean isValid = true;
-        try {
-            verifyToken(token);
 
-        } catch (AppException exception) {
-            isValid = false;
-        }
-        return isValid;
-    }
-
-    public SignedJWT verifyToken(String token) throws JOSEException, ParseException {
-        JWSVerifier verifier = new MACVerifier(singerKey.getBytes());
-
-        SignedJWT signedJWT = SignedJWT.parse(token);
-
-        Date expireTime = signedJWT.getJWTClaimsSet().getExpirationTime();
-
-        var verified = signedJWT.verify(verifier);
-
-        if (!verified && expireTime.after(new Date())) throw new AppException(ErrorCode.UNAUTHENTICATD);
-
-        if (invalidTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
-            throw new AppException(ErrorCode.UNAUTHENTICATD);
-        return signedJWT;
-    }
 }

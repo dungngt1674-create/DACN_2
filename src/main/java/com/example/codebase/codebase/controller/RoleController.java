@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 @RestController
-@RequestMapping("api/v1/role")
+@RequestMapping("api/v1/roles")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RoleController {
@@ -35,7 +35,7 @@ public class RoleController {
         return ApiResponse.<List<RoleResponse>>builder().result(list).build();
     }
 
-    @DeleteMapping("/delete/{name}")
+    @DeleteMapping("{name}")
     public ApiResponse<String> deleteRole(@PathVariable String name) {
         String result = service.deteleRole(name);
         return ApiResponse.<String>builder().message(result).build();

@@ -1,4 +1,4 @@
-package com.example.codebase.codebase.service;
+package com.example.codebase.codebase.service.impl;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,6 +13,7 @@ import com.example.codebase.codebase.exception.ErrorCode;
 import com.example.codebase.codebase.mapper.RoleMapper;
 import com.example.codebase.codebase.repository.PermissionRepository;
 import com.example.codebase.codebase.repository.RoleRepository;
+import com.example.codebase.codebase.service.RoleService;
 
 import lombok.AccessLevel;
 import lombok.Builder;

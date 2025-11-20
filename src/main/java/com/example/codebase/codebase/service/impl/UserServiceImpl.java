@@ -29,7 +29,6 @@ public class UserServiceImpl implements UserService {
 
     UserRepositoty repositoty;
     RoleRepository roleRepository;
-    ModelMapper mapper;
     PasswordEncoder passwordEncoder;
     UserMapper umapper;
 

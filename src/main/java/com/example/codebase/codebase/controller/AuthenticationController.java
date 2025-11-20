@@ -28,12 +28,6 @@ public class AuthenticationController {
     @PostMapping()
     public ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request) {
         AuthenticationResponse result = service.authenticate(request);
-        //        AuthenticationResponse response = AuthenticationResponse.builder()
-        //                .authenticated(result)
-        //                .build();
-        //        ApiResponse response1 = ApiResponse.builder()
-        //                .result(response)
-        //                    .build();
         ApiResponse response = ApiResponse.builder().result(result).build();
         return response;
     }

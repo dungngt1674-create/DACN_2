@@ -19,9 +19,6 @@ public class SecurityConfig {
 
     private final String[] PUBLIC_ENPOINT = {"/user/**", "/authen/**", "/api/v1/**"};
 
-    //    @Value("${app.secret-key}")
-    //    private String singerKey;
-
     @Autowired
     private CustomerJwtDecoder customerJwtDecoder;
 

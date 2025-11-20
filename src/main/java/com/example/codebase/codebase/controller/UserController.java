@@ -17,7 +17,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
-@RequestMapping("user")
+@RequestMapping("api/v1/users")
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -32,7 +32,7 @@ public class UserController {
         return response;
     }
 
-    @GetMapping("all")
+    @GetMapping("")
     public ApiResponse<List<UserResponse>> getAll() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
 
@@ -44,8 +44,8 @@ public class UserController {
         return response;
     }
 
-    @GetMapping("username")
-    public ApiResponse<UserResponse> getUserName(@RequestParam(name = "name") String username) {
+    @GetMapping("{username}")
+    public ApiResponse<UserResponse> getUserName(@PathVariable String username) {
         UserResponse response = service.getUserName(username);
 
         ApiResponse response1 = new ApiResponse<>();
@@ -53,7 +53,7 @@ public class UserController {
         return response1;
     }
 
-    @PutMapping("update")
+    @PutMapping("")
     public ApiResponse<UserResponse> updateUser(@RequestBody @Valid UserRequest request) {
         UserResponse response = service.updateUser(request);
         ApiResponse response1 = new ApiResponse<>();
@@ -61,7 +61,7 @@ public class UserController {
         return response1;
     }
 
-    @DeleteMapping("delete/{username}")
+    @DeleteMapping("{username}")
     public ApiResponse<String> deleteUser(@PathVariable String username) {
         String response = service.deleteUser(username);
         ApiResponse response1 = new ApiResponse<>();

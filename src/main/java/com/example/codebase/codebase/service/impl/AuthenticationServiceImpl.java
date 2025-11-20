@@ -1,4 +1,4 @@
-package com.example.codebase.codebase.service;
+package com.example.codebase.codebase.service.impl;
 
 import java.text.ParseException;
 import java.time.Instant;
@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -19,6 +20,7 @@ import com.example.codebase.codebase.exception.AppException;
 import com.example.codebase.codebase.exception.ErrorCode;
 import com.example.codebase.codebase.repository.InvalidTokenRepository;
 import com.example.codebase.codebase.repository.UserRepositoty;
+import com.example.codebase.codebase.service.AuthenticationService;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
@@ -52,16 +54,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     //    ModelMapper mapper;
     UserRepositoty repositoty;
 
-    PasswordEncoder encoder;
 
     InvalidTokenRepository invalidTokenRepository;
 
     @Override
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
+        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
         User user = repositoty
                 .findByUsername(request.getUsername())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        boolean authenticated = encoder.matches(request.getPassword(), user.getPassword());
+        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!authenticated) {
             throw new AppException(ErrorCode.UNAUTHENTICATD);
