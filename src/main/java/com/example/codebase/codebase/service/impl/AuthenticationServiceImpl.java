@@ -71,11 +71,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return AuthenticationResponse.builder()
                 .authenticated(true)
                 .token(generateToken(user))
+                .IdFE(user.getIdFE())
                 .build();
     }
 
     @Override
-    // examine token
+    // Khi frontend/mobile muốn biết token còn sống hay chết → gọi API:
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         var token = request.getToken();
         boolean isValid = true;
@@ -110,7 +111,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             throw new RuntimeException(e);
         }
     }
-
+// tạo claim  scop trong token chưa role và các permission
     private String buildScope(User user) {
         StringJoiner stringJoiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRole()))
@@ -140,7 +141,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             log.info("Token already expired");
         }
     }
-
+// xác thực token
+// ✔️ Kiểm tra chữ ký
+//✔️ Kiểm tra hết hạn
+//✔️ Kiểm tra blacklist
+//✔️ Ném exception khi sai
+//✔️ Trả về SignedJWT nếu hợp lệ
     @Override
     public SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
         JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
@@ -165,6 +171,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return signedJWT;
     }
 
+    // làm mới token ( cấp mới token)
     @Override
     public AuthenticationResponse refreshToken(RefreshToken token) throws ParseException, JOSEException {
         var parseToken = verifyToken(token.getToken(), true);

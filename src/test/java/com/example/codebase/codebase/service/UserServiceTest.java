@@ -54,12 +54,12 @@ public class UserServiceTest {
         request = UserRequest.builder()
                 .username("linh")
                 .password("12345678")
-                .dob(dob)
+
                 .build();
 
-        userResponse = UserResponse.builder().username("test1").dob(dob).build();
+        userResponse = UserResponse.builder().username("test1").build();
 
-        user = User.builder().username("linh").dob(dob).build();
+        user = User.builder().username("linh").build();
     }
 
     @Test

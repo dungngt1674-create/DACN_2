@@ -21,7 +21,7 @@ public class RoleController {
 
     RoleService service;
 
-    @PostMapping("create")
+    @PostMapping("")
     public ApiResponse<RoleResponse> createRole(@RequestBody RoleRequest request) {
 
         RoleResponse response = service.create(request);

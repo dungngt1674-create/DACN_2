@@ -2,6 +2,7 @@ package com.example.codebase.codebase.controller;
 
 import java.util.List;
 
+import com.example.codebase.codebase.dto.response.WalletResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -76,4 +77,12 @@ public class UserController {
         response.setResult(userResponse);
         return response;
     }
+
+//    @GetMapping("/wallets/{userIdFE}")
+//    public ApiResponse<List<WalletResponse>> getWalletsByUserIdFE(@PathVariable String userIdFE) {
+//        List<WalletResponse> wallets = service.getWalletsByUserIdFE(userIdFE);
+//        ApiResponse<List<WalletResponse>> response = new ApiResponse<>();
+//        response.setResult(wallets);
+//        return response;
+//    }
 }

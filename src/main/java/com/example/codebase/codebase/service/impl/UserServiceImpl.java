@@ -2,7 +2,14 @@ package com.example.codebase.codebase.service.impl;
 
 import java.util.*;
 
+import com.example.codebase.codebase.dto.request.WalletRequest;
+import com.example.codebase.codebase.dto.response.WalletResponse;
+import com.example.codebase.codebase.entity.Role;
+import com.example.codebase.codebase.entity.Wallet;
+import com.example.codebase.codebase.mapper.WalletMapper;
+import com.example.codebase.codebase.repository.WalletRepository;
 import org.modelmapper.ModelMapper;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -10,7 +17,6 @@ import org.springframework.stereotype.Service;
 import com.example.codebase.codebase.dto.request.UserRequest;
 import com.example.codebase.codebase.dto.response.UserResponse;
 import com.example.codebase.codebase.entity.User;
-import com.example.codebase.codebase.enums.Role;
 import com.example.codebase.codebase.exception.AppException;
 import com.example.codebase.codebase.exception.ErrorCode;
 import com.example.codebase.codebase.mapper.UserMapper;
@@ -31,7 +37,8 @@ public class UserServiceImpl implements UserService {
     RoleRepository roleRepository;
     PasswordEncoder passwordEncoder;
     UserMapper umapper;
-
+    WalletMapper wmapper;
+    WalletRepository walletRepository;
     @Override
     public String SignUp(UserRequest request) {
         if (repositoty.existsByUsername(request.getUsername())) {
@@ -41,21 +48,29 @@ public class UserServiceImpl implements UserService {
         User newuser = umapper.toUser(request);
         newuser.setPassword(passwordEncoder.encode(newuser.getPassword()));
 
-        HashSet<String> role = new HashSet<>();
-        role.add(Role.USER.name());
-        //        newuser.setRole(role);
+        HashSet<Role> role = new HashSet<>();
+        Role role1 = roleRepository.findById("USER")
+                .orElseThrow(() -> new AppException(ErrorCode.USER_EXIT));
+        role.add(role1);
+
+        newuser.setRole(role);
+        newuser.setIdFE(newuser.getUsername() + new Date().toString());
+
         repositoty.save(newuser);
+
+        Wallet newwallet = Wallet.builder()
+                .walletName("Cash")
+                .user(newuser)
+                .idFE("Cash"+ new Date().toString())
+                .build();
+        walletRepository.save(newwallet);
         return "Success";
     }
 
-    //    public String Login (UserRequest request){
-    //        User user = repositoty.findByUsername(request.getUsername())
-    //                .orElseThrow(()-> new AppException(ErrorCode.USER_NOT_EXISTED));
-    //
-    //        if (passwordEncoder.matches(request.getPassword(),user.getPassword()));
-    //    }
 
-    //    @PreAuthorize("hasRole('ADMIN')")
+
+    @PreAuthorize("hasRole('ADMIN')")    // nếu trong scope chưa các giá trị như admin, ... thi có thể sử dụng
+    // chức năng
     //    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Override
     public List<UserResponse> getAll() {
@@ -115,8 +130,22 @@ public class UserServiceImpl implements UserService {
         User user = repositoty
                 .findByUsername(username)
                 .orElseThrow(() -> new RuntimeException(ErrorCode.USER_NOT_EXISTED.getMessage()));
-
-        //        return mapper.map(user, UserResponse.class);
         return umapper.toUserResponse(user);
     }
+
+//    @Override
+//    public List<WalletResponse> getWalletsByUserIdFE(String userIdFE) {
+//
+//        User user = repositoty.findByIdFE(userIdFE)
+//                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+//
+//        List<Wallet> wallets =  user.getWallets();
+//        wallets.size();
+//        List<WalletResponse> responses = wallets.stream().map(
+//                wallet -> wmapper.toWalletResponse(wallet)
+//
+//        ).toList();
+//        return responses;
+//    }
+
 }

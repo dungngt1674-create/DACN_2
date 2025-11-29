@@ -47,10 +47,10 @@ public class UserControllerTest {
         request = UserRequest.builder()
                 .username("linh")
                 .password("12345678")
-                .dob(dob)
+
                 .build();
 
-        userResponse = UserResponse.builder().username("test1").dob(dob).build();
+        userResponse = UserResponse.builder().username("test1").build();
     }
 
     @Test

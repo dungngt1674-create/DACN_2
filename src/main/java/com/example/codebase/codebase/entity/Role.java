@@ -2,10 +2,7 @@ package com.example.codebase.codebase.entity;
 
 import java.util.Set;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -19,8 +16,8 @@ import lombok.experimental.FieldDefaults;
 @Data
 public class Role {
     @Id
+    @Column(name = "role_name")
     String name;
-
     String description;
 
     @ManyToMany

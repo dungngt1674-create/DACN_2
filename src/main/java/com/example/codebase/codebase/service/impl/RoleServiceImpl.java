@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
+import com.example.codebase.codebase.exception.AppException;
 import org.springframework.stereotype.Service;
 
 import com.example.codebase.codebase.dto.request.RoleRequest;
@@ -33,11 +34,11 @@ public class RoleServiceImpl implements RoleService {
 
     public RoleResponse create(RoleRequest request) {
         var role = mapper.toRole(request);
-        var permission = permissionRepository.findAllById(request.getPermissions());
-        if (permission.isEmpty()) {
-            throw new RuntimeException(ErrorCode.PERMISSION.getMessage());
-        }
-        role.setPermissions(new HashSet<>(permission));
+//        var permission = permissionRepository.findAllById(request.getPermissions());
+//        if (permission.isEmpty()) {
+//            throw new RuntimeException(ErrorCode.PERMISSION.getMessage());
+//        }
+//        role.setPermissions(new HashSet<>(permission));
         var response = roleRepository.save(role);
         return mapper.toRoleResponse(response);
     }
@@ -53,7 +54,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     public String deteleRole(String name) {
-        var role = roleRepository.findById(name).orElseThrow(() -> new RuntimeException(ErrorCode.ROLE.getMessage()));
+        var role = roleRepository.findById(name).orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_EXISTED));
         roleRepository.deleteById(name);
         return "Successfull";
     }

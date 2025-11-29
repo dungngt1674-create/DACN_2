@@ -12,7 +12,6 @@ import lombok.*;
 // @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserResponse {
     String username;
-    //    String password;
-    LocalDate dob;
+    String idFE;
     Set<RoleResponse> role;
 }

@@ -18,9 +18,5 @@ public class UserRequest {
     String username;
     //    @Size(min = 8, message = "UNVALID_PASSWORD")
     String password;
-
-    @DobConstraint(min = 15, message = "INVALID_DOB")
-    LocalDate dob;
-
     List<String> role;
 }
