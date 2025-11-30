@@ -5,6 +5,8 @@ import com.example.codebase.codebase.entity.User;
 import com.example.codebase.codebase.exception.AppException;
 import com.example.codebase.codebase.exception.ErrorCode;
 import com.example.codebase.codebase.service.AiService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.apache.poi.ss.usermodel.Row;
@@ -71,7 +73,7 @@ public class AiServiceImpl implements AiService {
         header.createCell(2).setCellValue("Wallet");
         header.createCell(3).setCellValue("Category");
         header.createCell(4).setCellValue("Group");
-        header.createCell(5).setCellValue("Description");
+        header.createCell(5).setCellValue("Note");
         header.createCell(6).setCellValue("Date");
 
         // Body
@@ -127,6 +129,91 @@ public class AiServiceImpl implements AiService {
                 restTemplate.postForEntity(url, requestEntity, String.class);
 
         System.out.println("Upload response: " + response.getBody());
+
+    }
+
+    public String exportAndSendTransactions(List<Transaction> transactions, User user) {
+        // 1. Xuất Excel ra ByteArrayInputStream
+        ByteArrayInputStream excelStream = exportTransactionsToExcel(transactions, user);
+        try {
+            // 2. Chuyển InputStream → ByteArrayResource
+            byte[] bytes = excelStream.readAllBytes();
+            ByteArrayResource fileAsResource = new ByteArrayResource(bytes) {
+                @Override
+                public String getFilename() {
+                    return "transactions.xlsx";
+                }
+            };
+
+            // 3. Tạo body multipart
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("file", fileAsResource);
+
+            // 4. Header
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+            HttpEntity<MultiValueMap<String, Object>> requestEntity =
+                    new HttpEntity<>(body, headers);
+
+            // 5. Gửi request
+            RestTemplate restTemplate = new RestTemplate();
+            String url = "https://operably-wineless-adena.ngrok-free.dev/upload_csv";
+
+            ResponseEntity<String> response =
+                    restTemplate.postForEntity(url, requestEntity, String.class);
+
+            // 6. Đọc response JSON
+            String responseBody = response.getBody();
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(responseBody);
+
+            // 7. Lấy message từ JSON
+            String message = root.path("message").asText();
+
+            return message;
+
+        } catch (IOException e) {
+            throw new AppException(ErrorCode.EXCEL_ERROR);
+        }
+    }
+
+
+    public String exportAndSendTransactionsTest(List<Transaction> transactions, User user) {
+
+        // 1. Xuất Excel ra ByteArrayInputStream
+        ByteArrayInputStream excelStream = exportTransactionsToExcel(transactions, user);
+
+
+            // 2. Chuyển InputStream → ByteArrayResource
+            byte[] bytes = excelStream.readAllBytes();
+            ByteArrayResource fileAsResource = new ByteArrayResource(bytes) {
+                @Override
+                public String getFilename() {
+                    return "transactions.xlsx";
+                }
+            };
+
+            // 3. Body multipart
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("file", fileAsResource);
+
+            // 4. Header
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+            HttpEntity<MultiValueMap<String, Object>> requestEntity =
+                    new HttpEntity<>(body, headers);
+
+            // 5. Gửi request
+            RestTemplate restTemplate = new RestTemplate();
+            String url = "https://operably-wineless-adena.ngrok-free.dev/upload_csv";
+
+            restTemplate.postForEntity(url, requestEntity, String.class);
+
+            System.out.println("✔ FILE EXCEL đã gửi thành công!");
+
+            return  "✔ FILE EXCEL đã gửi thành công!";
 
     }
 

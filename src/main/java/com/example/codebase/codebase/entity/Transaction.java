@@ -3,7 +3,9 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 @Entity
 @Data
@@ -38,7 +40,10 @@ public class Transaction {
     @Column(columnDefinition = "TEXT")
     String note;
 
-    String image;
+    @OneToMany(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true)
+//    cascade = ALL → tự động lưu TransactionImage khi save Transaction
+//orphanRemoval = true → xóa ảnh khi remove khỏi list
+    private List<Image> images = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {

@@ -15,4 +15,6 @@ public interface CategoryRepository extends JpaRepository<Category, Integer> {
     boolean existsByCategoryname(String category);
 
     List<Category> findByGroup(Group group);
+
+    boolean existsByIdFE(String categoryIdFE);
 }

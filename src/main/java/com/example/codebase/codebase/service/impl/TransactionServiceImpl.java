@@ -6,6 +6,7 @@ import com.cloudinary.utils.ObjectUtils;
 import com.example.codebase.codebase.dto.request.TransactionRequest;
 import com.example.codebase.codebase.dto.response.ApiResponse;
 import com.example.codebase.codebase.dto.response.CategoryResponse;
+import com.example.codebase.codebase.dto.response.MonthCategoryResponse;
 import com.example.codebase.codebase.dto.response.TransactionResponse;
 import com.example.codebase.codebase.entity.*;
 import com.example.codebase.codebase.exception.AppException;
@@ -31,6 +32,7 @@ import org.springframework.http.HttpHeaders;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -60,50 +62,141 @@ public class TransactionServiceImpl implements TransactionService {
         TransactionResponse response = mapper.toTransactionResponse(transaction);
         response.setWalletIdFE(transaction.getWallet().getIdFE());
         response.setWalletIdFE(transaction.getCategory().getIdFE());
-
+        response.setImage(
+                transaction.getImages() == null
+                        ? Collections.emptyList()
+                        : transaction.getImages().stream()
+                        .map(Image::getUrl)
+                        .toList()
+        );
         return response;
     }
+    public Transaction  saveTransaction(TransactionRequest transaction, List<MultipartFile> files) {
 
-    @Override
-    public TransactionResponse createTransaction(TransactionRequest transaction) {
-
-        if (transactionRepository.existsByIdFE(transaction.getIdFE())) {
-            throw new AppException(ErrorCode.TRANSACTION_EXISTED);
+        if (!walletRepository.existsByIdFE(transaction.getWalletIdFE())) {
+            throw new AppException(ErrorCode.WALLET_NOT_EXISTED);
         }
-
+        if (!categoryRepository.existsByIdFE(transaction.getCategoryIdFE())) {
+            throw new AppException(ErrorCode.CATEGORY_NOT_EXISTED);
+        }
         var transaction1 = mapper.toTransaction(transaction);
         var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
         transaction1.setWallet(wallet);
         var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
         transaction1.setCategory(category);
         transaction1.setIdFE( UUID.randomUUID().toString().replace("-", "").substring(0, 12) );
-        transactionRepository.save(transaction1);
+        List<String> urls = null;
 
+        if (files != null && !files.isEmpty()) {
+            urls = upAndGetImageCloud(files);
+
+            // Tạo entity ảnh
+            List<Image> images = urls.stream()
+                    .map(url -> Image.builder()
+                            .url(url)
+                            .transaction(transaction1)
+                            .build())
+                    .toList();
+            transaction1.setImages(images);
+        }
+        else {
+            transaction1.setImages(new ArrayList<>()); // khởi tạo list rỗng
+        }
+
+      Transaction transaction2 =   transactionRepository.save(transaction1);
+        return  transaction2;
+    }
+    @Override
+    public TransactionResponse createTransaction(TransactionRequest transaction, List<MultipartFile> files ) {
+
+        if (transactionRepository.existsByIdFE(transaction.getIdFE())) {
+            throw new AppException(ErrorCode.TRANSACTION_EXISTED);
+        }
+//        if (!walletRepository.existsByIdFE(transaction.getWalletIdFE())) {
+//            throw new AppException(ErrorCode.WALLET_NOT_EXISTED);
+//        }
+//        if (!categoryRepository.existsByIdFE(transaction.getCategoryIdFE())) {
+//            throw new AppException(ErrorCode.CATEGORY_NOT_EXISTED);
+//        }
+//        var transaction1 = mapper.toTransaction(transaction);
+//        var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
+//        transaction1.setWallet(wallet);
+//        var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
+//        transaction1.setCategory(category);
+//        transaction1.setIdFE( UUID.randomUUID().toString().replace("-", "").substring(0, 12) );
+//        List<String> urls = null;
+//
+//        if (files != null && !files.isEmpty()) {
+//            urls = upAndGetImageCloud(files);
+//
+//            // Tạo entity ảnh
+//            List<Image> images = urls.stream()
+//                    .map(url -> Image.builder()
+//                            .url(url)
+//                            .transaction(transaction1)
+//                            .build())
+//                    .toList();
+//            transaction1.setImages(images);
+//        }
+//        else {
+//            transaction1.setImages(new ArrayList<>()); // khởi tạo list rỗng
+//        }
+//
+//
+//
+//        transactionRepository.save(transaction1);
+        var transaction1 = saveTransaction(transaction, files);
         var newTransaction = transactionRepository.findByIdFE(transaction1.getIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
         TransactionResponse response = mapper.toTransactionResponse(newTransaction);
         response.setWalletIdFE(newTransaction.getWallet().getIdFE());
         response.setCategoryIdFE(newTransaction.getCategory().getIdFE());
+        // Lấy URL ảnh về response (tuỳ bạn có muốn)
+        response.setImage(
+                newTransaction.getImages() == null
+                        ? Collections.emptyList()
+                        : newTransaction.getImages().stream()
+                        .map(Image::getUrl)
+                        .toList()
+        );
         return response;
     }
 
     @Override
-    public TransactionResponse updateTransaction(String idFE, TransactionRequest transaction) {
-      var existingTransaction = transactionRepository.findByIdFE(idFE)
-                .orElseThrow(() -> new AppException(ErrorCode.TRANSACTION_NOT_EXISTED));
-        existingTransaction.setAmount(transaction.getAmount());
-          existingTransaction.setDate(transaction.getDate());
-          existingTransaction.setNote(transaction.getNote());
-          existingTransaction.setImage(transaction.getImage());
-        var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
-        existingTransaction.setWallet(wallet);
-        var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
-        existingTransaction.setCategory(category);
-        Transaction newTransaction = transactionRepository.save(existingTransaction);
+    public TransactionResponse updateTransaction(TransactionRequest transaction, List<MultipartFile> files) {
+
+        if (!transactionRepository.existsByIdFE(transaction.getIdFE())) {
+            throw new AppException(ErrorCode.TRANSACTION_NOT_EXISTED);
+        }
+
+        if (!walletRepository.existsByIdFE(transaction.getWalletIdFE())) {
+            throw new AppException(ErrorCode.WALLET_NOT_EXISTED);
+        }
+        if (!categoryRepository.existsByIdFE(transaction.getCategoryIdFE())) {
+            throw new AppException(ErrorCode.CATEGORY_NOT_EXISTED);
+        }
+
+
+//        existingTransaction.setAmount(transaction.getAmount());
+//          existingTransaction.setDate(transaction.getDate());
+//          existingTransaction.setNote(transaction.getNote());
+////          existingTransaction.setImage(transaction.getImage());
+//        var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
+//        existingTransaction.setWallet(wallet);
+//        var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
+//        existingTransaction.setCategory(category);
+
+        Transaction newTransaction = saveTransaction(transaction, files);
         TransactionResponse response = mapper.toTransactionResponse(newTransaction);
         response.setWalletIdFE(newTransaction.getWallet().getIdFE());
         response.setCategoryIdFE(newTransaction.getCategory().getIdFE());
+        response.setImage(
+                newTransaction.getImages() == null
+                        ? Collections.emptyList()
+                        : newTransaction.getImages().stream()
+                        .map(Image::getUrl)
+                        .toList()
+        );
         return response;
-
 
     }
 
@@ -177,7 +270,7 @@ public class TransactionServiceImpl implements TransactionService {
             throw new RuntimeException(e);
         }
         return uploadedUrls;
-    };
+    }
 
     public Map<String, Object> callAI ( List<String> uploadedUrls ){
         // 2) Gửi danh sách URLs đến classify API (API trả về 1 object tổng hợp)
@@ -287,15 +380,16 @@ public class TransactionServiceImpl implements TransactionService {
         return 0.0;
     }
 
-    @Override
-    public List<TransactionResponse> getTransactionsBySpecificMonth(int month, int year) {
-        return List.of();
-    }
+//    @Override
+//    public List<TransactionResponse> getTransactionsBySpecificMonth(int month, int year) {
+//        return List.of();
+//    }
 
-    @Override
-    public Double getTotalAmountBySpecificMonth(int month, int year) {
-        return 0.0;
-    }
+//
+//    @Override
+//    public Double getTotalAmountBySpecificMonth(int month, int year) {
+//        return 0.0;
+//    }
 
     @Override
     public List<TransactionResponse> getTransactionsBySpecificYear(int year) {
@@ -357,6 +451,31 @@ public class TransactionServiceImpl implements TransactionService {
         return list;
     }
 
+    public Double getTotalAmountByUIdFE(String uidFE) {
+        User user = userRepository.findByIdFE(uidFE).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        List<Transaction> transactions = transactionRepository.findByUserId(uidFE);
+        Double total = calculateTotalAmount(transactions);
+        return total;
 
+    }
+
+//    public List<Transaction> getTransactionsBySpecificMonth(String groupName, int month, int year) {
+//        List<Transaction> list = transactionRepository.findByGroupAndMonth(groupName, month, year);
+//        return list;
+//    }
+
+    public Double getTotalAmountBySpecificMonth(String uiDFE, String groupName, int month, int year) {
+        Double total = transactionRepository.sumAmountByGroupAndMonth( uiDFE, groupName, month, year);
+        return total;
+    }
+    @Override
+    public List<MonthCategoryResponse> getTotalAmountBySpecificMonthCategory(String uIdFE, String groupName, int month, int year) {
+        List<Object[]> list  = transactionRepository.getTotalAmountByCategoryNative(  uIdFE, groupName, month, year);
+        List<MonthCategoryResponse> dtoList = list.stream()
+                .map(r -> new MonthCategoryResponse((String) r[0], (Double) r[1]))
+                .collect(Collectors.toList());
+        return dtoList;
+
+    }
 }
 

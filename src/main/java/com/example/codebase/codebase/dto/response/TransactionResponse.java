@@ -4,6 +4,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.util.Date;
+import java.util.List;
 
 @Data
 @Builder
@@ -15,7 +16,7 @@ public class TransactionResponse {
     double amount;
     Date date;
     String note;
-    String image;
+    List<String> image;
 
     String categoryIdFE;
 //    String categoryName;

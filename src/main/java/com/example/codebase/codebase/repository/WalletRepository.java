@@ -19,4 +19,6 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
     List<Wallet> findByUserIdFE(String userIdFE);
 
     List<Wallet> findByUser(User user);
+
+    boolean existsByIdFE(String walletIdFE);
 }

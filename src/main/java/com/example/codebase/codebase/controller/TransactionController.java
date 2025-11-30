@@ -4,7 +4,9 @@ import com.example.codebase.codebase.dto.request.CategoryRequest;
 import com.example.codebase.codebase.dto.request.TransactionRequest;
 import com.example.codebase.codebase.dto.response.ApiResponse;
 import com.example.codebase.codebase.dto.response.CategoryResponse;
+import com.example.codebase.codebase.dto.response.MonthCategoryResponse;
 import com.example.codebase.codebase.dto.response.TransactionResponse;
+import com.example.codebase.codebase.entity.Transaction;
 import com.example.codebase.codebase.service.CategoryService;
 import com.example.codebase.codebase.service.TransactionService;
 import lombok.AccessLevel;
@@ -35,9 +37,14 @@ public class TransactionController {
         return response;
     }
 
-    @PostMapping("")
-    public ApiResponse<TransactionResponse> createGroup(@RequestBody TransactionRequest request) {
-        TransactionResponse wallet = service.createTransaction(request);
+    @PostMapping( value = "",
+            consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public ApiResponse<TransactionResponse> createGroup(
+            @RequestPart("transaction") TransactionRequest request,
+            @RequestPart(value = "files", required = false) List<MultipartFile> files
+    ) {
+
+        TransactionResponse wallet = service.createTransaction(request, files);
         ApiResponse<TransactionResponse> response = new ApiResponse<>();
         response.setResult(wallet);
         return response;
@@ -49,19 +56,26 @@ public class TransactionController {
         ApiResponse<TransactionResponse> response = ApiResponse.<TransactionResponse>builder().result(wallet).build();
         return response;
     }
-    @PutMapping("{idFE}")
-    public ApiResponse<TransactionResponse> updateTransaction(@PathVariable String idFE, @RequestBody TransactionRequest request) {
-        TransactionResponse wallet = service.updateTransaction(idFE, request);
+    @PutMapping(value="",
+            consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+
+    public ApiResponse<TransactionResponse> updateTransaction(
+            @RequestPart("transaction") TransactionRequest request,
+            @RequestPart(value = "files", required = false) List<MultipartFile> files
+    ) {
+        TransactionResponse wallet = service.updateTransaction(request, files);
         ApiResponse<TransactionResponse> response = new ApiResponse<>();
         response.setResult(wallet);
         return response;
 
     }
+//    Xóa transaction
     @DeleteMapping("{idFE}")
     public  ApiResponse<String> deleteGroup(@PathVariable String idFE) {
         String response = service.deleteTransaction(idFE);
         return ApiResponse.<String>builder().message(response).build();
     }
+//    Lấy transaction theo wallet idFE
     @GetMapping("wallet/{walletIdFE}")
     public ApiResponse<List<TransactionResponse>> getTransactionsByWalletIdFE(@PathVariable String walletIdFE) {
         List<TransactionResponse> list = service.getTransactionsByWalletIdFE(walletIdFE);
@@ -69,8 +83,7 @@ public class TransactionController {
         response.setResult(list);
         return response;
     }
-//    getTotalAmontByWalletIdFE
-//    getTransactionsByWalletIdFE
+//    Lấy tổng amount theo wallet idFE
     @GetMapping("amount/{walletIdFE}")
     public ApiResponse<Double> getTotalAmontByWalletIdFE(@PathVariable String walletIdFE) {
         Double total = service.getTotalAmontByWalletIdFE(walletIdFE);
@@ -102,6 +115,35 @@ public class TransactionController {
         List<TransactionResponse> list = service.getTransactionByUIdFE(uidFE);
         ApiResponse<List<TransactionResponse>> response = new ApiResponse<>();
         response.setResult(list);
+        return response;
+    }
+// Lấy tổng amount theo tháng cụ thể
+    @GetMapping("month/amount")
+    public ApiResponse<Double> getTransactionsBySpecificMonth(
+            @RequestParam String uIdFE,
+            @RequestParam String groupName,
+            @RequestParam int month,
+            @RequestParam int year
+    ) {
+        Double list = service.getTotalAmountBySpecificMonth(uIdFE, groupName, month, year);
+        ApiResponse<Double> response = new ApiResponse<>();
+        response.setResult(list);
+
+        return response;
+    }
+// Lấy list tổng amount theo category trong tháng cụ thể
+    @GetMapping("month/category/amount")
+
+    public ApiResponse<List<MonthCategoryResponse>> getTotalAmountByCategory(
+            @RequestParam String uIdFE,
+            @RequestParam String groupName,
+            @RequestParam int month,
+            @RequestParam int year
+    ) {
+        List<MonthCategoryResponse> list = service.getTotalAmountBySpecificMonthCategory(uIdFE, groupName, month, year);
+        ApiResponse<List<MonthCategoryResponse>> response = new ApiResponse<>();
+        response.setResult(list);
+
         return response;
     }
 }

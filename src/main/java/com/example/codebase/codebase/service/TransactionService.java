@@ -1,6 +1,7 @@
 package com.example.codebase.codebase.service;
 
 import com.example.codebase.codebase.dto.request.TransactionRequest;
+import com.example.codebase.codebase.dto.response.MonthCategoryResponse;
 import com.example.codebase.codebase.dto.response.TransactionResponse;
 import com.example.codebase.codebase.entity.Transaction;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,10 +20,10 @@ public interface TransactionService {
     TransactionResponse getTransactionByIdFE(String idFE);
 
     // Tạo mới transaction
-    TransactionResponse createTransaction(TransactionRequest transaction);
+     TransactionResponse createTransaction(TransactionRequest transaction, List<MultipartFile> files );
 
     // Cập nhật transaction
-    TransactionResponse updateTransaction(String id, TransactionRequest transaction);
+    TransactionResponse updateTransaction(TransactionRequest transaction, List<MultipartFile> files );
 
     // Xóa transaction
     String deleteTransaction(String id);
@@ -47,9 +48,9 @@ public interface TransactionService {
 //    Lấy tổng amount theo ngày cụ thể
     Double getTotalAmountBySpecificDate(Date date);
 //    Lấy transaction theo tháng cụ thể
-    List<TransactionResponse> getTransactionsBySpecificMonth(int month, int year);
+//    List<Transaction> getTransactionsBySpecificMonth(String groupName,int month, int year);
 //    Lấy tổng amount theo tháng cụ thể
-    Double getTotalAmountBySpecificMonth(int month, int year);
+    Double getTotalAmountBySpecificMonth(String uIdFE,String groupName, int month, int year);
 //    Lấy transaction theo năm cụ thể
     List<TransactionResponse> getTransactionsBySpecificYear(int year);
 //    Lấy tổng amount theo năm cụ thể
@@ -60,4 +61,5 @@ public interface TransactionService {
     public List<TransactionResponse> getTransactionByUIdFE(String uidfe);
 // upload image cloud
   public  List<String> upAndGetImageCloud(List<MultipartFile> files);
+  public List<MonthCategoryResponse> getTotalAmountBySpecificMonthCategory(String uIdFE, String groupName, int month, int year);
 }
