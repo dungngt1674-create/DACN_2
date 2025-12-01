@@ -112,39 +112,7 @@ public class TransactionServiceImpl implements TransactionService {
         if (transactionRepository.existsByIdFE(transaction.getIdFE())) {
             throw new AppException(ErrorCode.TRANSACTION_EXISTED);
         }
-//        if (!walletRepository.existsByIdFE(transaction.getWalletIdFE())) {
-//            throw new AppException(ErrorCode.WALLET_NOT_EXISTED);
-//        }
-//        if (!categoryRepository.existsByIdFE(transaction.getCategoryIdFE())) {
-//            throw new AppException(ErrorCode.CATEGORY_NOT_EXISTED);
-//        }
-//        var transaction1 = mapper.toTransaction(transaction);
-//        var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
-//        transaction1.setWallet(wallet);
-//        var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
-//        transaction1.setCategory(category);
-//        transaction1.setIdFE( UUID.randomUUID().toString().replace("-", "").substring(0, 12) );
-//        List<String> urls = null;
-//
-//        if (files != null && !files.isEmpty()) {
-//            urls = upAndGetImageCloud(files);
-//
-//            // Tạo entity ảnh
-//            List<Image> images = urls.stream()
-//                    .map(url -> Image.builder()
-//                            .url(url)
-//                            .transaction(transaction1)
-//                            .build())
-//                    .toList();
-//            transaction1.setImages(images);
-//        }
-//        else {
-//            transaction1.setImages(new ArrayList<>()); // khởi tạo list rỗng
-//        }
-//
-//
-//
-//        transactionRepository.save(transaction1);
+
         var transaction1 = saveTransaction(transaction, files);
         var newTransaction = transactionRepository.findByIdFE(transaction1.getIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
         TransactionResponse response = mapper.toTransactionResponse(newTransaction);
@@ -176,23 +144,41 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
 
-//        existingTransaction.setAmount(transaction.getAmount());
-//          existingTransaction.setDate(transaction.getDate());
-//          existingTransaction.setNote(transaction.getNote());
-////          existingTransaction.setImage(transaction.getImage());
-//        var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
-//        existingTransaction.setWallet(wallet);
-//        var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
-//        existingTransaction.setCategory(category);
+        var transaction1 = transactionRepository.findByIdFE(transaction.getIdFE()).orElseThrow(() -> new AppException(ErrorCode.TRANSACTION_NOT_EXISTED));
+        var wallet =  walletRepository.findByIdFE(transaction.getWalletIdFE()).orElseThrow(() -> new AppException(ErrorCode.WALLET_NOT_EXISTED));
+        transaction1.setWallet(wallet);
+        var category =  categoryRepository.findByIdFE(transaction.getCategoryIdFE()).orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXISTED));
+        transaction1.setCategory(category);
+//        transaction1.setIdFE( UUID.randomUUID().toString().replace("-", "").substring(0, 12) );
+        List<String> urls = null;
+        if (files != null && !files.isEmpty()) {
+             urls = upAndGetImageCloud(files);
 
-        Transaction newTransaction = saveTransaction(transaction, files);
-        TransactionResponse response = mapper.toTransactionResponse(newTransaction);
-        response.setWalletIdFE(newTransaction.getWallet().getIdFE());
-        response.setCategoryIdFE(newTransaction.getCategory().getIdFE());
+            // Xóa ảnh cũ
+            transaction1.getImages().clear();
+
+            // Thêm ảnh mới
+            urls.forEach(url -> {
+                Image image = Image.builder()
+                        .url(url)
+                        .transaction(transaction1)
+                        .build();
+                transaction1.getImages().add(image);
+            });
+        } else {
+            // Nếu không có files, xóa ảnh cũ
+            transaction1.getImages().clear();
+        }
+
+        Transaction transaction2 =   transactionRepository.save(transaction1);
+
+        TransactionResponse response = mapper.toTransactionResponse(transaction2);
+        response.setWalletIdFE(transaction2.getWallet().getIdFE());
+        response.setCategoryIdFE(transaction2.getCategory().getIdFE());
         response.setImage(
-                newTransaction.getImages() == null
+                transaction2.getImages() == null
                         ? Collections.emptyList()
-                        : newTransaction.getImages().stream()
+                        : transaction1.getImages().stream()
                         .map(Image::getUrl)
                         .toList()
         );
@@ -274,7 +260,9 @@ public class TransactionServiceImpl implements TransactionService {
 
     public Map<String, Object> callAI ( List<String> uploadedUrls ){
         // 2) Gửi danh sách URLs đến classify API (API trả về 1 object tổng hợp)
-        String apiUrl = "https://malisa-unretinued-shonta.ngrok-free.dev/classify_invoice";
+        Dotenv dotenv = Dotenv.load();
+        String url = dotenv.get("URL");
+        String apiUrl = url;
         RestTemplate rest = new RestTemplate();
 
         Map<String, Object> requestBody = new HashMap<>();
@@ -433,8 +421,8 @@ public class TransactionServiceImpl implements TransactionService {
             Map<String, Object> finalResult = new HashMap<>();
             finalResult.put("image_urls", uploadedUrls);       // danh sách url đã upload
             finalResult.put("invoice_type", invoiceType);      // string trả về từ API
-            finalResult.put("total_amount", totalAmountRaw);   // raw string
-            finalResult.put("total_amount_parsed", parsedTotal); // số nguyên (nếu parse được, else null)
+            finalResult.put("total_amount", parsedTotal);   // raw string
+            finalResult.put("total_amount_parsed", totalAmountRaw); // số nguyên (nếu parse được, else null)
 
             return finalResult;
 
